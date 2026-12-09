@@ -8,14 +8,17 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../WasherPlugin.Model/WasherPlugin.Model.csproj" />
+    <ProjectReference
+      Include="../WasherPlugin.Model/WasherPlugin.Model.csproj" />
   </ItemGroup>
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="StyleCop.Analyzers" Version="1.3.180" PrivateAssets="all" />
+    <PackageReference Include="StyleCop.Analyzers"
+      Version="1.3.180"
+      PrivateAssets="all" />
   </ItemGroup>
 
 </Project>

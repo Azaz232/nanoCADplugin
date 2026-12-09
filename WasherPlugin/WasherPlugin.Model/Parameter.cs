@@ -1,20 +1,27 @@
 namespace WasherPlugin.Model
 {
     /// <summary>
-    /// Хранит обозначение, текущее значение и постоянные границы одного параметра шайбы.
+    /// Хранит обозначение, текущее значение и постоянные границы одного
+    /// параметра шайбы.
     /// </summary>
     internal sealed class Parameter
     {
         /// <summary>
         /// Создаёт параметр с начальным значением и заданными границами.
         /// </summary>
-        /// <param name="symbol">Обозначение параметра для сообщений об ошибках.</param>
+        /// <param name="symbol">
+        /// Обозначение параметра для сообщений об ошибках.
+        /// </param>
         /// <param name="value">Начальное значение в миллиметрах.</param>
         /// <param name="minimum">Нижняя граница в миллиметрах.</param>
         /// <param name="fixedMaximum">
         /// Постоянная верхняя граница в миллиметрах, если она задана.
         /// </param>
-        public Parameter(string symbol, double value, double minimum, double? fixedMaximum)
+        public Parameter(
+            string symbol,
+            double value,
+            double minimum,
+            double? fixedMaximum)
         {
             Symbol = symbol;
             Value = value;
@@ -38,7 +45,8 @@ namespace WasherPlugin.Model
         public double Minimum { get; }
 
         /// <summary>
-        /// Возвращает постоянную верхнюю границу в миллиметрах или null для зависимого параметра.
+        /// Возвращает постоянную верхнюю границу в миллиметрах или null для
+        /// зависимого параметра.
         /// </summary>
         public double? FixedMaximum { get; }
     }

@@ -17,7 +17,8 @@ namespace WasherPlugin
         /// <summary>
         /// Модель размеров и ограничений шайбы.
         /// </summary>
-        private readonly WasherParameters _parameters = new WasherParameters();
+        private readonly WasherParameters _parameters =
+            new WasherParameters();
 
         /// <summary>
         /// Построитель трёхмерной модели шайбы.
@@ -47,7 +48,8 @@ namespace WasherPlugin
         private readonly Button _buildButton = new Button();
 
         /// <summary>
-        /// Создаёт элементы окна и отображает начальные диапазоны и сообщения проверки.
+        /// Создаёт элементы окна и отображает начальные диапазоны и сообщения
+        /// проверки.
         /// </summary>
         public WasherForm()
         {
@@ -76,10 +78,13 @@ namespace WasherPlugin
         }
 
         /// <summary>
-        /// Преобразует текст в число, принимая запятую или точку как десятичный разделитель.
+        /// Преобразует текст в число, принимая запятую или точку как
+        /// десятичный разделитель.
         /// </summary>
         /// <param name="text">Текст из поля ввода.</param>
-        /// <returns>Конечное число или double.NaN, если число прочитать не удалось.</returns>
+        /// <returns>
+        /// Конечное число или double.NaN, если число прочитать не удалось.
+        /// </returns>
         private static double ReadValue(string text)
         {
             text = text.Replace(',', '.');
@@ -96,7 +101,9 @@ namespace WasherPlugin
         /// </summary>
         /// <param name="minimum">Нижняя граница в миллиметрах.</param>
         /// <param name="maximum">Верхняя граница в миллиметрах.</param>
-        /// <returns>Текст с границами или пояснение, почему диапазон недоступен.</returns>
+        /// <returns>
+        /// Текст с границами или пояснение, почему диапазон недоступен.
+        /// </returns>
         private static string FormatRange(double minimum, double maximum)
         {
             if (!double.IsFinite(maximum))
@@ -139,7 +146,7 @@ namespace WasherPlugin
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
-            foreach (ParameterType parameter in Enum.GetValues<ParameterType>())
+            foreach (var parameter in Enum.GetValues<ParameterType>())
             {
                 AddParameterRow(layout, parameter);
             }
@@ -172,7 +179,8 @@ namespace WasherPlugin
         }
 
         /// <summary>
-        /// Считывает введённые размеры, пересчитывает диапазоны и обновляет сообщения проверки.
+        /// Считывает введённые размеры, пересчитывает диапазоны и обновляет
+        /// сообщения проверки.
         /// </summary>
         /// <param name="sender">Поле ввода, вызвавшее событие.</param>
         /// <param name="e">Данные события изменения текста.</param>
@@ -184,7 +192,8 @@ namespace WasherPlugin
         }
 
         /// <summary>
-        /// Запускает построение и закрывает форму после успеха либо показывает причину ошибки.
+        /// Запускает построение и закрывает форму после успеха либо
+        /// показывает причину ошибки.
         /// </summary>
         /// <param name="sender">Кнопка, вызвавшая событие.</param>
         /// <param name="e">Данные события нажатия.</param>
@@ -206,7 +215,8 @@ namespace WasherPlugin
         }
 
         /// <summary>
-        /// Преобразует текст всех полей ввода в числа и передаёт значения в модель.
+        /// Преобразует текст всех полей ввода в числа и передаёт значения в
+        /// модель.
         /// </summary>
         private void ReadParameters()
         {
@@ -229,10 +239,14 @@ namespace WasherPlugin
         }
 
         /// <summary>
-        /// Подсвечивает ошибочные поля, показывает сообщения и обновляет доступность кнопки.
+        /// Подсвечивает ошибочные поля, показывает сообщения и обновляет
+        /// доступность кнопки.
         /// </summary>
-        /// <param name="errors">Сообщения проверки, сгруппированные по типу параметра.</param>
-        private void ShowErrors(IReadOnlyDictionary<ParameterType, string> errors)
+        /// <param name="errors">
+        /// Сообщения проверки, сгруппированные по типу параметра.
+        /// </param>
+        private void ShowErrors(
+            IReadOnlyDictionary<ParameterType, string> errors)
         {
             foreach (var input in _textBoxes)
             {
@@ -243,18 +257,25 @@ namespace WasherPlugin
 
             bool hasErrors = errors.Count != 0;
             _buildButton.Enabled = !hasErrors;
-            _errorMessages.ForeColor = hasErrors ? Color.DarkRed : Color.DarkGreen;
+            _errorMessages.ForeColor = hasErrors
+                ? Color.DarkRed
+                : Color.DarkGreen;
             _errorMessages.Text = hasErrors
                 ? string.Join(Environment.NewLine, errors.Values)
                 : "Ошибок нет, модель может быть построена";
         }
 
         /// <summary>
-        /// Создаёт строку с названием параметра, начальным значением и подписью диапазона.
+        /// Создаёт строку с названием параметра, начальным значением и
+        /// подписью диапазона.
         /// </summary>
         /// <param name="layout">Панель, в которую добавляется строка.</param>
-        /// <param name="parameter">Тип параметра, для которого создаётся строка.</param>
-        private void AddParameterRow(TableLayoutPanel layout, ParameterType parameter)
+        /// <param name="parameter">
+        /// Тип параметра, для которого создаётся строка.
+        /// </param>
+        private void AddParameterRow(
+            TableLayoutPanel layout,
+            ParameterType parameter)
         {
             int row = _textBoxes.Count;
             string caption = GetParameterCaption(parameter);

@@ -27,7 +27,8 @@ namespace WasherPlugin.Wrapper
         {
             _document = Application.DocumentManager.MdiActiveDocument;
             _database = _document?.Database
-                ?? throw new InvalidOperationException("Откройте чертёж в nanoCAD.");
+                ?? throw new InvalidOperationException(
+                    "Откройте чертёж в nanoCAD.");
         }
 
         /// <summary>
@@ -65,7 +66,9 @@ namespace WasherPlugin.Wrapper
         /// <summary>
         /// Вычитает объём одного тела из другого.
         /// </summary>
-        /// <param name="target">Тело, которое изменяется при вычитании.</param>
+        /// <param name="target">
+        /// Тело, которое изменяется при вычитании.
+        /// </param>
         /// <param name="tool">Тело, задающее вычитаемый объём.</param>
         public void Subtract(Solid3d target, Solid3d tool)
         {
@@ -73,18 +76,23 @@ namespace WasherPlugin.Wrapper
         }
 
         /// <summary>
-        /// Записывает тело в текущее пространство чертежа и фиксирует транзакцию.
+        /// Записывает тело в текущее пространство чертежа и фиксирует
+        /// транзакцию.
         /// </summary>
-        /// <param name="solid">Готовое тело, которое нужно добавить в чертёж.</param>
+        /// <param name="solid">
+        /// Готовое тело, которое нужно добавить в чертёж.
+        /// </param>
         public void AddToDocument(Solid3d solid)
         {
             if (_document == null || _database == null)
             {
-                throw new InvalidOperationException("Подключитесь к активному чертежу.");
+                throw new InvalidOperationException(
+                    "Подключитесь к активному чертежу.");
             }
 
             using (var documentLock = _document.LockDocument())
-            using (var transaction = _database.TransactionManager.StartTransaction())
+            using (var transaction =
+                _database.TransactionManager.StartTransaction())
             {
                 var space = (BlockTableRecord)transaction.GetObject(
                     _database.CurrentSpaceId, OpenMode.ForWrite);

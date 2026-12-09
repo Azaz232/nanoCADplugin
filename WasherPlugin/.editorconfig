@@ -1,7 +1,7 @@
 [*.cs]
 indent_style = space
 indent_size = 4
-max_line_length = 100
+max_line_length = 78
 
 # Preserve the existing naming and member access conventions.
 dotnet_diagnostic.SA1101.severity = none

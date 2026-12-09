@@ -16,8 +16,8 @@ namespace WasherPlugin.Tests
         {
             DefaultParameters_ReturnExpectedDimensions();
             DependentRanges_RecalculateAfterChanges();
-            InvalidInputs_ClampDependenciesAndReportFiveErrors();
-            UpperLimits_AcceptEqualityAndRejectInsufficientWall();
+            InvalidInputs_ClampAndReportFiveErrors();
+            UpperLimits_AcceptBoundaryAndRejectThinWall();
             RoundedRange_ShowsAndAcceptsSingleAllowedValue();
             ImpossibleRange_SuggestsChangingOtherDimensions();
             NonFiniteInput_RequiresNumber(double.NaN);
@@ -26,24 +26,30 @@ namespace WasherPlugin.Tests
         }
 
         /// <summary>
-        /// Проверяет диапазоны, толщину стенки и валидность начальных размеров.
+        /// Проверяет диапазоны, толщину стенки и валидность начальных
+        /// размеров.
         /// </summary>
         private static void DefaultParameters_ReturnExpectedDimensions()
         {
             var parameters = new WasherParameters();
 
-            Require(parameters.WallThickness == 15, "Толщина стенки по умолчанию.");
+            Require(
+                parameters.WallThickness == 15,
+                "Толщина стенки по умолчанию.");
             Require(
                 parameters.GetRange(ParameterType.Eccentricity) == (0, 15),
                 "Диапазон e по умолчанию.");
             Require(
                 parameters.GetRange(ParameterType.InnerDiameter) == (5, 40),
                 "Диапазон d по умолчанию.");
-            Require(parameters.GetErrorMessages().Count == 0, "Начальные параметры допустимы.");
+            Require(
+                parameters.GetErrorMessages().Count == 0,
+                "Начальные параметры допустимы.");
         }
 
         /// <summary>
-        /// Проверяет пересчёт зависимых границ при изменении диаметра и смещения отверстия.
+        /// Проверяет пересчёт зависимых границ при изменении диаметра и
+        /// смещения отверстия.
         /// </summary>
         private static void DependentRanges_RecalculateAfterChanges()
         {
@@ -65,9 +71,10 @@ namespace WasherPlugin.Tests
         }
 
         /// <summary>
-        /// Проверяет пять ошибок одновременно и ограничение чисел при расчёте диапазонов.
+        /// Проверяет пять ошибок одновременно и ограничение чисел при расчёте
+        /// диапазонов.
         /// </summary>
-        private static void InvalidInputs_ClampDependenciesAndReportFiveErrors()
+        private static void InvalidInputs_ClampAndReportFiveErrors()
         {
             var parameters = new WasherParameters();
             parameters.SetValue(ParameterType.OuterDiameter, 210);
@@ -93,17 +100,21 @@ namespace WasherPlugin.Tests
         }
 
         /// <summary>
-        /// Проверяет допустимость граничного значения и отклонение слишком тонкой стенки.
+        /// Проверяет допустимость граничного значения и отклонение слишком
+        /// тонкой стенки.
         /// </summary>
-        private static void UpperLimits_AcceptEqualityAndRejectInsufficientWall()
+        private static void UpperLimits_AcceptBoundaryAndRejectThinWall()
         {
             var parameters = new WasherParameters();
             parameters.SetValue(ParameterType.InnerDiameter, 40);
 
             Require(
-                parameters.WallThickness == parameters.GetValue(ParameterType.MinWall),
+                parameters.WallThickness
+                    == parameters.GetValue(ParameterType.MinWall),
                 "Граничная стенка.");
-            Require(parameters.GetErrorMessages().Count == 0, "Граничные параметры допустимы.");
+            Require(
+                parameters.GetErrorMessages().Count == 0,
+                "Граничные параметры допустимы.");
 
             parameters.SetValue(ParameterType.InnerDiameter, 40.01);
             var errors = parameters.GetErrorMessages();
@@ -114,7 +125,8 @@ namespace WasherPlugin.Tests
         }
 
         /// <summary>
-        /// Проверяет диапазон с единственным значением при погрешности округления.
+        /// Проверяет диапазон с единственным значением при погрешности
+        /// округления.
         /// </summary>
         private static void RoundedRange_ShowsAndAcceptsSingleAllowedValue()
         {
@@ -126,15 +138,18 @@ namespace WasherPlugin.Tests
 
             Require(
                 parameters.GetRange(ParameterType.Eccentricity) == (0, 0),
-                "Погрешность округления не скрывает нулевой допустимый эксцентриситет.");
+                "Из-за округления не пропадает допустимое значение e = 0.");
             Require(
                 parameters.GetRange(ParameterType.InnerDiameter) == (5, 5),
-                "Погрешность округления не скрывает минимальный допустимый диаметр отверстия.");
-            Require(parameters.GetErrorMessages().Count == 0, "Граничное значение допустимо.");
+                "Из-за округления не пропадает допустимое значение d = 5.");
+            Require(
+                parameters.GetErrorMessages().Count == 0,
+                "Граничное значение допустимо.");
         }
 
         /// <summary>
-        /// Проверяет подсказки для случая, когда допустимый диапазон отсутствует.
+        /// Проверяет подсказки для случая, когда допустимый диапазон
+        /// отсутствует.
         /// </summary>
         private static void ImpossibleRange_SuggestsChangingOtherDimensions()
         {
@@ -147,12 +162,14 @@ namespace WasherPlugin.Tests
             var errors = parameters.GetErrorMessages();
             Require(
                 errors[ParameterType.InnerDiameter].Contains("увеличьте D")
-                    && errors[ParameterType.Eccentricity].Contains("увеличьте D"),
+                    && errors[ParameterType.Eccentricity]
+                        .Contains("увеличьте D"),
                 "Подсказка при отсутствии допустимого диапазона.");
         }
 
         /// <summary>
-        /// Проверяет сообщение об ошибке при значении, которое не является конечным числом.
+        /// Проверяет сообщение об ошибке при значении, которое не является
+        /// конечным числом.
         /// </summary>
         /// <param name="value">Проверяемое неконечное значение.</param>
         private static void NonFiniteInput_RequiresNumber(double value)
@@ -161,7 +178,8 @@ namespace WasherPlugin.Tests
             parameters.SetValue(ParameterType.Thickness, value);
 
             Require(
-                parameters.GetErrorMessages()[ParameterType.Thickness] == "H: введите число.",
+                parameters.GetErrorMessages()[ParameterType.Thickness]
+                    == "H: введите число.",
                 "Сообщение при нечисловом вводе.");
         }
 

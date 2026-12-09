@@ -4,12 +4,14 @@ namespace WasherPlugin.Model
     using System.Collections.Generic;
 
     /// <summary>
-    /// Хранит параметры шайбы, вычисляет их диапазоны и проверяет введённые значения.
+    /// Хранит параметры шайбы, вычисляет их диапазоны и проверяет введённые
+    /// значения.
     /// </summary>
     public sealed class WasherParameters
     {
         /// <summary>
-        /// Допуск в миллиметрах для компенсации округления при расчёте зависимой границы.
+        /// Допуск в миллиметрах для компенсации округления при расчёте
+        /// зависимой границы.
         /// </summary>
         private const double ComparisonTolerance = 1e-12;
 
@@ -19,10 +21,19 @@ namespace WasherPlugin.Model
         private readonly Dictionary<ParameterType, Parameter> _parameters =
             new Dictionary<ParameterType, Parameter>
             {
-                { ParameterType.OuterDiameter, new Parameter("D", 60, 20, 200) },
+                {
+                    ParameterType.OuterDiameter,
+                    new Parameter("D", 60, 20, 200)
+                },
                 { ParameterType.Thickness, new Parameter("H", 5, 1, 50) },
-                { ParameterType.InnerDiameter, new Parameter("d", 20, 5, null) },
-                { ParameterType.Eccentricity, new Parameter("e", 5, 0, null) },
+                {
+                    ParameterType.InnerDiameter,
+                    new Parameter("d", 20, 5, null)
+                },
+                {
+                    ParameterType.Eccentricity,
+                    new Parameter("e", 5, 0, null)
+                },
                 { ParameterType.MinWall, new Parameter("S", 5, 0.5, 10) },
             };
 
@@ -91,7 +102,10 @@ namespace WasherPlugin.Model
         /// <summary>
         /// Проверяет параметры по допустимым диапазонам.
         /// </summary>
-        /// <returns>Словарь сообщений по типам параметров. Если ошибок нет, словарь пуст.</returns>
+        /// <returns>
+        /// Словарь сообщений по типам параметров. Если ошибок нет, словарь
+        /// пуст.
+        /// </returns>
         public Dictionary<ParameterType, string> GetErrorMessages()
         {
             var errors = new Dictionary<ParameterType, string>();
@@ -99,8 +113,14 @@ namespace WasherPlugin.Model
             {
                 Parameter parameter = entry.Value;
                 var (minimum, maximum) = GetRange(entry.Key);
-                double tolerance = parameter.FixedMaximum.HasValue ? 0 : ComparisonTolerance;
-                string? error = GetRangeError(parameter, minimum, maximum, tolerance);
+                double tolerance = parameter.FixedMaximum.HasValue
+                    ? 0
+                    : ComparisonTolerance;
+                string? error = GetRangeError(
+                    parameter,
+                    minimum,
+                    maximum,
+                    tolerance);
                 if (error != null)
                 {
                     errors.Add(entry.Key, error);
@@ -111,12 +131,19 @@ namespace WasherPlugin.Model
         }
 
         /// <summary>
-        /// Проверяет значение одного параметра и подбирает сообщение для первой найденной ошибки.
+        /// Проверяет значение одного параметра и подбирает сообщение для
+        /// первой найденной ошибки.
         /// </summary>
         /// <param name="parameter">Проверяемый параметр.</param>
-        /// <param name="minimum">Допустимая нижняя граница в миллиметрах.</param>
-        /// <param name="maximum">Допустимая верхняя граница в миллиметрах.</param>
-        /// <param name="tolerance">Допуск сравнения с верхней границей в миллиметрах.</param>
+        /// <param name="minimum">
+        /// Допустимая нижняя граница в миллиметрах.
+        /// </param>
+        /// <param name="maximum">
+        /// Допустимая верхняя граница в миллиметрах.
+        /// </param>
+        /// <param name="tolerance">
+        /// Допуск сравнения с верхней границей в миллиметрах.
+        /// </param>
         /// <returns>Текст ошибки или null, если значение допустимо.</returns>
         private static string? GetRangeError(
             Parameter parameter,
@@ -132,12 +159,14 @@ namespace WasherPlugin.Model
 
             if (maximum < minimum)
             {
-                return $"{symbol}: увеличьте D или уменьшите другие параметры.";
+                return $"{symbol}: увеличьте D "
+                    + "или уменьшите другие параметры.";
             }
 
             if (parameter.Value < minimum)
             {
-                return $"{symbol}: увеличьте значение до {minimum:G12} мм или выше.";
+                return $"{symbol}: увеличьте значение "
+                    + $"до {minimum:G12} мм или выше.";
             }
 
             if (parameter.Value > maximum + tolerance)
@@ -151,11 +180,15 @@ namespace WasherPlugin.Model
         /// <summary>
         /// Вычисляет наибольший диаметр отверстия при заданном смещении.
         /// </summary>
-        /// <returns>Верхняя граница диаметра отверстия в миллиметрах.</returns>
+        /// <returns>
+        /// Верхняя граница диаметра отверстия в миллиметрах.
+        /// </returns>
         private double CalculateMaxInnerDiameter()
         {
-            double outerDiameter = GetValueForCalculation(ParameterType.OuterDiameter);
-            double eccentricity = GetValueForCalculation(ParameterType.Eccentricity);
+            double outerDiameter =
+                GetValueForCalculation(ParameterType.OuterDiameter);
+            double eccentricity =
+                GetValueForCalculation(ParameterType.Eccentricity);
             double minWall = GetValueForCalculation(ParameterType.MinWall);
 
             return outerDiameter - (2 * (eccentricity + minWall));
@@ -167,18 +200,25 @@ namespace WasherPlugin.Model
         /// <returns>Верхняя граница эксцентриситета в миллиметрах.</returns>
         private double CalculateMaxEccentricity()
         {
-            double outerDiameter = GetValueForCalculation(ParameterType.OuterDiameter);
-            double innerDiameter = GetValueForCalculation(ParameterType.InnerDiameter);
+            double outerDiameter =
+                GetValueForCalculation(ParameterType.OuterDiameter);
+            double innerDiameter =
+                GetValueForCalculation(ParameterType.InnerDiameter);
             double minWall = GetValueForCalculation(ParameterType.MinWall);
 
             return ((outerDiameter - innerDiameter) / 2) - minWall;
         }
 
         /// <summary>
-        /// Ограничивает значение постоянными границами перед расчётом диапазона другого параметра.
+        /// Ограничивает значение постоянными границами перед расчётом
+        /// диапазона другого параметра.
         /// </summary>
-        /// <param name="type">Тип параметра, значение которого нужно для расчёта.</param>
-        /// <returns>Значение для подстановки в формулу в миллиметрах.</returns>
+        /// <param name="type">
+        /// Тип параметра, значение которого нужно для расчёта.
+        /// </param>
+        /// <returns>
+        /// Значение для подстановки в формулу в миллиметрах.
+        /// </returns>
         private double GetValueForCalculation(ParameterType type)
         {
             Parameter parameter = _parameters[type];
