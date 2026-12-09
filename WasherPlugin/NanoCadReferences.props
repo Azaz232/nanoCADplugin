@@ -1,0 +1,23 @@
+<Project>
+  <PropertyGroup>
+    <NanoCadBin Condition="'$(NanoCadBin)' == ''">$(ProgramW6432)\Nanosoft\nanoCAD x64 26.0\bin</NanoCadBin>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+    <Reference Include="hostdbmgd">
+      <HintPath>$(NanoCadBin)\hostdbmgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="hostmgd">
+      <HintPath>$(NanoCadBin)\hostmgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="CheckNanoCadReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error
+      Condition="!Exists('$(NanoCadBin)\hostmgd.dll') Or !Exists('$(NanoCadBin)\hostdbmgd.dll')"
+      Text="Укажите каталог bin установки nanoCAD 26 через свойство NanoCadBin. Текущий путь: $(NanoCadBin)" />
+  </Target>
+</Project>

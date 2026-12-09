@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <Import Project="../NanoCadReferences.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="../WasherPlugin.Model/WasherPlugin.Model.csproj" />
+    <ProjectReference Include="../WasherPlugin.Wrapper/WasherPlugin.Wrapper.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="StyleCop.Analyzers" Version="1.3.180" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>
