@@ -40,7 +40,8 @@ namespace WasherPlugin
         /// <summary>
         /// Подпись для вывода сообщений проверки.
         /// </summary>
-        private readonly Label _errorMessages = new Label();
+        private readonly FlowLayoutPanel _errorMessages =
+            new FlowLayoutPanel();
 
         /// <summary>
         /// Кнопка построения, доступная после успешной проверки размеров.
@@ -64,15 +65,16 @@ namespace WasherPlugin
         /// </summary>
         /// <param name="parameter">Тип параметра.</param>
         /// <returns>Название параметра с его обозначением.</returns>
-        private static string GetParameterCaption(ParameterType parameter)
+        private static (string Name, string Symbol) GetParameterCaption(
+            ParameterType parameter)
         {
             return parameter switch
             {
-                ParameterType.OuterDiameter => "Внешний диаметр D",
-                ParameterType.Thickness => "Толщина шайбы H",
-                ParameterType.InnerDiameter => "Диаметр отверстия d",
-                ParameterType.Eccentricity => "Эксцентриситет e",
-                ParameterType.MinWall => "Мин. толщина стенки S",
+                ParameterType.OuterDiameter => ("Внешний диаметр", "D"),
+                ParameterType.Thickness => ("Толщина шайбы", "H"),
+                ParameterType.InnerDiameter => ("Диаметр отверстия", "d"),
+                ParameterType.Eccentricity => ("Эксцентриситет", "e"),
+                ParameterType.MinWall => ("Мин. толщина стенки", "S"),
                 _ => throw new ArgumentOutOfRangeException(nameof(parameter)),
             };
         }
@@ -121,6 +123,25 @@ namespace WasherPlugin
         }
 
         /// <summary>
+        /// Добавляет подписи параметров к сообщениям проверки.
+        /// </summary>
+        /// <param name="errors">Сообщения по типам параметров.</param>
+        /// <returns>Список сообщений с подписями полей.</returns>
+        private static List<string> FormatErrorMessages(
+            IReadOnlyDictionary<ParameterType, string> errors)
+        {
+            var messages = new List<string>(errors.Count);
+            foreach (var error in errors)
+            {
+                var caption = GetParameterCaption(error.Key);
+                messages.Add(
+                    $"{caption.Name} {caption.Symbol}: {error.Value}");
+            }
+
+            return messages;
+        }
+
+        /// <summary>
         /// Создаёт строки параметров, область сообщений и кнопку построения.
         /// </summary>
         private void InitializeLayout()
@@ -154,7 +175,11 @@ namespace WasherPlugin
 
             int errorsRow = _textBoxes.Count;
             _errorMessages.AutoSize = true;
-            _errorMessages.MinimumSize = new Size(0, errorsRow * Font.Height);
+            _errorMessages.MaximumSize = new Size(480, 0);
+            _errorMessages.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            _errorMessages.FlowDirection = FlowDirection.TopDown;
+            _errorMessages.WrapContents = false;
+            _errorMessages.Margin = Padding.Empty;
             var errorsGroup = new GroupBox
             {
                 Text = "Ошибки ввода",
@@ -258,12 +283,44 @@ namespace WasherPlugin
 
             bool hasErrors = errors.Count != 0;
             _buildButton.Enabled = !hasErrors;
-            _errorMessages.ForeColor = hasErrors
-                ? Color.DarkRed
-                : Color.DarkGreen;
-            _errorMessages.Text = hasErrors
-                ? string.Join(Environment.NewLine, errors.Values)
-                : "Ошибок нет, модель может быть построена";
+            while (_errorMessages.Controls.Count > 0)
+            {
+                Control message = _errorMessages.Controls[0];
+                _errorMessages.Controls.RemoveAt(0);
+                message.Dispose();
+            }
+
+            if (hasErrors)
+            {
+                foreach (string message in FormatErrorMessages(errors))
+                {
+                    AddErrorMessage(message, Color.DarkRed);
+                }
+            }
+            else
+            {
+                AddErrorMessage(
+                    "Ошибок нет, модель может быть построена",
+                    Color.DarkGreen);
+            }
+        }
+
+        /// <summary>
+        /// Добавляет одну строку в область сообщений проверки.
+        /// </summary>
+        /// <param name="text">Текст сообщения.</param>
+        /// <param name="color">Цвет текста.</param>
+        private void AddErrorMessage(string text, Color color)
+        {
+            var message = new Label
+            {
+                Text = text,
+                AutoSize = true,
+                MaximumSize = new Size(464, 0),
+                ForeColor = color,
+                Margin = new Padding(0, 0, 0, 2),
+            };
+            _errorMessages.Controls.Add(message);
         }
 
         /// <summary>
@@ -279,30 +336,52 @@ namespace WasherPlugin
             ParameterType parameter)
         {
             int row = _textBoxes.Count;
-            string caption = GetParameterCaption(parameter);
+            var caption = GetParameterCaption(parameter);
             double initialValue = _parameters.GetValue(parameter);
-            var label = new Label
+            var captionPanel = new FlowLayoutPanel
             {
-                Text = caption,
                 AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
                 Anchor = AnchorStyles.Left,
+                Margin = new Padding(3),
+                AccessibleName = $"{caption.Name} {caption.Symbol}",
+            };
+            var nameLabel = new Label
+            {
+                Text = caption.Name,
+                AutoSize = true,
+                Margin = Padding.Empty,
+            };
+            var symbolLabel = new Label
+            {
+                Text = caption.Symbol,
+                AutoSize = true,
+                Font = new Font(Font, FontStyle.Bold),
+                Margin = new Padding(3, 0, 0, 0),
             };
             var input = new TextBox
             {
                 Text = initialValue.ToString(CultureInfo.CurrentCulture),
-                AccessibleName = caption,
+                AccessibleName = $"{caption.Name} {caption.Symbol}",
                 Anchor = AnchorStyles.Left | AnchorStyles.Right,
+                Font = new Font(Font, FontStyle.Bold),
+                Margin = new Padding(3),
             };
             var range = new Label
             {
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
+                Margin = new Padding(3),
             };
+            captionPanel.Controls.Add(nameLabel);
+            captionPanel.Controls.Add(symbolLabel);
             _textBoxes.Add(parameter, input);
             _rangeLabels.Add(parameter, range);
             input.TextChanged += TextBox_TextChanged;
 
-            layout.Controls.Add(label, 0, row);
+            layout.Controls.Add(captionPanel, 0, row);
             layout.Controls.Add(input, 1, row);
             layout.Controls.Add(range, 2, row);
         }
