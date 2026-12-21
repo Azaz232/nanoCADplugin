@@ -116,7 +116,8 @@ namespace WasherPlugin
                 return "Нет допустимых значений";
             }
 
-            return $"{minimum:G12}–{maximum:G12} мм";
+            return $"{minimum.ToString(FormatConstants.NumberFormat)}"
+                + $"–{maximum.ToString(FormatConstants.NumberFormat)} мм";
         }
 
         /// <summary>

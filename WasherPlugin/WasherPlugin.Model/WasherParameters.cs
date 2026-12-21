@@ -166,12 +166,14 @@ namespace WasherPlugin.Model
             if (parameter.Value < minimum)
             {
                 return $"{symbol}: увеличьте значение "
-                    + $"до {minimum:G12} мм или выше.";
+                    + $"до {minimum.ToString(FormatConstants.NumberFormat)} "
+                    + "мм или выше.";
             }
 
             if (parameter.Value > maximum + tolerance)
             {
-                return $"{symbol}: уменьшите значение до {maximum:G12} мм.";
+                return $"{symbol}: уменьшите значение до "
+                    + $"{maximum.ToString(FormatConstants.NumberFormat)} мм.";
             }
 
             return null;
