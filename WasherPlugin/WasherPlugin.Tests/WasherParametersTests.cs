@@ -1,80 +1,69 @@
 namespace WasherPlugin.Tests
 {
     using System;
-    using System.Linq;
+    using NUnit.Framework;
     using WasherPlugin.Model;
 
-    /// <summary>
-    /// Проверяет расчёт размеров и правила валидации без запуска nanoCAD.
-    /// </summary>
-    internal static class WasherParametersTests
+    [TestFixture]
+    internal sealed class WasherParametersTests
     {
-        /// <summary>
-        /// Запускает все сценарии модульной проверки параметров.
-        /// </summary>
-        public static void Main()
-        {
-            DefaultParameters_ReturnExpectedDimensions();
-            DependentRanges_RecalculateAfterChanges();
-            InvalidInputs_ClampAndReportFiveErrors();
-            UpperLimits_AcceptBoundaryAndRejectThinWall();
-            RoundedRange_ShowsAndAcceptsSingleAllowedValue();
-            ImpossibleRange_SuggestsChangingOtherDimensions();
-            NonFiniteInput_RequiresNumber(double.NaN);
-            NonFiniteInput_RequiresNumber(double.PositiveInfinity);
-            Console.WriteLine("Проверки WasherParameters пройдены.");
-        }
-
-        /// <summary>
-        /// Проверяет диапазоны, толщину стенки и валидность начальных
-        /// размеров.
-        /// </summary>
-        private static void DefaultParameters_ReturnExpectedDimensions()
+        [TestCase(
+            TestName = "Начальные параметры соответствуют проекту системы")]
+        public void DefaultParameters_ReturnExpectedDimensions()
         {
             var parameters = new WasherParameters();
 
-            Require(
-                parameters.WallThickness == 15,
-                "Толщина стенки по умолчанию.");
-            Require(
-                parameters.GetRange(ParameterType.Eccentricity) == (0, 15),
-                "Диапазон e по умолчанию.");
-            Require(
-                parameters.GetRange(ParameterType.InnerDiameter) == (5, 40),
-                "Диапазон d по умолчанию.");
-            Require(
-                parameters.GetErrorMessages().Count == 0,
-                "Начальные параметры допустимы.");
+            Assert.That(
+                parameters.GetValue(ParameterType.OuterDiameter),
+                Is.EqualTo(60));
+            Assert.That(
+                parameters.GetValue(ParameterType.Thickness),
+                Is.EqualTo(5));
+            Assert.That(
+                parameters.GetValue(ParameterType.InnerDiameter),
+                Is.EqualTo(20));
+            Assert.That(
+                parameters.GetValue(ParameterType.Eccentricity),
+                Is.EqualTo(5));
+            Assert.That(
+                parameters.GetValue(ParameterType.MinWall),
+                Is.EqualTo(5));
+            Assert.That(parameters.WallThickness, Is.EqualTo(15));
+            Assert.That(
+                parameters.GetRange(ParameterType.Eccentricity),
+                Is.EqualTo((0.0, 15.0)));
+            Assert.That(
+                parameters.GetRange(ParameterType.InnerDiameter),
+                Is.EqualTo((5.0, 40.0)));
+            Assert.That(parameters.GetErrorMessages(), Is.Empty);
         }
 
-        /// <summary>
-        /// Проверяет пересчёт зависимых границ при изменении диаметра и
-        /// смещения отверстия.
-        /// </summary>
-        private static void DependentRanges_RecalculateAfterChanges()
+        [TestCase(TestName = "Диапазоны d и e пересчитываются по формулам")]
+        public void DependentRanges_RecalculateAfterChanges()
         {
             var parameters = new WasherParameters();
             parameters.SetValue(ParameterType.Eccentricity, 10);
-            Require(
-                parameters.GetRange(ParameterType.InnerDiameter) == (5, 30),
-                "Изменение e пересчитывает диапазон d.");
+
+            Assert.That(
+                parameters.GetRange(ParameterType.InnerDiameter),
+                Is.EqualTo((5.0, 30.0)));
 
             parameters.SetValue(ParameterType.InnerDiameter, 32);
-            Require(
-                parameters.GetRange(ParameterType.Eccentricity) == (0, 9),
-                "Изменение d пересчитывает диапазон e.");
-            var errors = parameters.GetErrorMessages();
-            Require(
-                errors.ContainsKey(ParameterType.InnerDiameter)
-                    && errors.ContainsKey(ParameterType.Eccentricity),
-                "Валидация учитывает обе пересчитанные границы.");
+            Assert.That(
+                parameters.GetRange(ParameterType.Eccentricity),
+                Is.EqualTo((0.0, 9.0)));
+            Assert.That(
+                parameters.GetErrorMessages().Keys,
+                Is.EquivalentTo(new[]
+                {
+                    ParameterType.InnerDiameter,
+                    ParameterType.Eccentricity,
+                }));
         }
 
-        /// <summary>
-        /// Проверяет пять ошибок одновременно и ограничение чисел при расчёте
-        /// диапазонов.
-        /// </summary>
-        private static void InvalidInputs_ClampAndReportFiveErrors()
+        [TestCase(
+            TestName = "Ошибки всех пяти параметров возвращаются вместе")]
+        public void InvalidInputs_ReportErrorsForAllParameters()
         {
             var parameters = new WasherParameters();
             parameters.SetValue(ParameterType.OuterDiameter, 210);
@@ -83,52 +72,53 @@ namespace WasherPlugin.Tests
             parameters.SetValue(ParameterType.Eccentricity, -1);
             parameters.SetValue(ParameterType.MinWall, 12);
 
-            Require(
-                parameters.GetRange(ParameterType.InnerDiameter) == (5, 180),
-                "Диапазон d при ошибочном вводе.");
-            Require(
-                parameters.GetRange(ParameterType.Eccentricity) == (0, 87.5),
-                "Диапазон e при ошибочном вводе.");
-            Require(
-                parameters.GetValue(ParameterType.OuterDiameter) == 210
-                    && parameters.GetValue(ParameterType.MinWall) == 12,
-                "Введённые значения сохранены.");
-            var errors = parameters.GetErrorMessages();
-            Require(
-                Enum.GetValues<ParameterType>().All(errors.ContainsKey),
-                "Пять ошибочных полей из макета.");
+            Assert.That(
+                parameters.GetRange(ParameterType.InnerDiameter),
+                Is.EqualTo((5.0, 180.0)));
+            Assert.That(
+                parameters.GetRange(ParameterType.Eccentricity),
+                Is.EqualTo((0.0, 87.5)));
+            Assert.That(
+                parameters.GetValue(ParameterType.OuterDiameter),
+                Is.EqualTo(210));
+            Assert.That(
+                parameters.GetValue(ParameterType.MinWall),
+                Is.EqualTo(12));
+            Assert.That(
+                parameters.GetErrorMessages().Keys,
+                Is.EquivalentTo(Enum.GetValues<ParameterType>()));
         }
 
-        /// <summary>
-        /// Проверяет допустимость граничного значения и отклонение слишком
-        /// тонкой стенки.
-        /// </summary>
-        private static void UpperLimits_AcceptBoundaryAndRejectThinWall()
+        [TestCase(TestName = "Минимальная стенка принимается на границе")]
+        public void MinimumWallBoundary_IsAccepted()
         {
             var parameters = new WasherParameters();
             parameters.SetValue(ParameterType.InnerDiameter, 40);
 
-            Require(
-                parameters.WallThickness
-                    == parameters.GetValue(ParameterType.MinWall),
-                "Граничная стенка.");
-            Require(
-                parameters.GetErrorMessages().Count == 0,
-                "Граничные параметры допустимы.");
-
-            parameters.SetValue(ParameterType.InnerDiameter, 40.01);
-            var errors = parameters.GetErrorMessages();
-            Require(
-                errors.ContainsKey(ParameterType.InnerDiameter)
-                    && errors.ContainsKey(ParameterType.Eccentricity),
-                "Стенка меньше S.");
+            Assert.That(
+                parameters.WallThickness,
+                Is.EqualTo(parameters.GetValue(ParameterType.MinWall)));
+            Assert.That(parameters.GetErrorMessages(), Is.Empty);
         }
 
-        /// <summary>
-        /// Проверяет диапазон с единственным значением при погрешности
-        /// округления.
-        /// </summary>
-        private static void RoundedRange_ShowsAndAcceptsSingleAllowedValue()
+        [TestCase(TestName = "Нарушение ограничения стенки помечает d и e")]
+        public void InsufficientWall_ReportsDependentParameters()
+        {
+            var parameters = new WasherParameters();
+            parameters.SetValue(ParameterType.InnerDiameter, 40.01);
+
+            Assert.That(
+                parameters.GetErrorMessages().Keys,
+                Is.EquivalentTo(new[]
+                {
+                    ParameterType.InnerDiameter,
+                    ParameterType.Eccentricity,
+                }));
+        }
+
+        [TestCase(
+            TestName = "Округление сохраняет одно допустимое значение")]
+        public void RoundedRange_ShowsAndAcceptsSingleAllowedValue()
         {
             var parameters = new WasherParameters();
             parameters.SetValue(ParameterType.OuterDiameter, 20.4);
@@ -136,22 +126,18 @@ namespace WasherPlugin.Tests
             parameters.SetValue(ParameterType.Eccentricity, 0);
             parameters.SetValue(ParameterType.MinWall, 7.7);
 
-            Require(
-                parameters.GetRange(ParameterType.Eccentricity) == (0, 0),
-                "Из-за округления не пропадает допустимое значение e = 0.");
-            Require(
-                parameters.GetRange(ParameterType.InnerDiameter) == (5, 5),
-                "Из-за округления не пропадает допустимое значение d = 5.");
-            Require(
-                parameters.GetErrorMessages().Count == 0,
-                "Граничное значение допустимо.");
+            Assert.That(
+                parameters.GetRange(ParameterType.Eccentricity),
+                Is.EqualTo((0.0, 0.0)));
+            Assert.That(
+                parameters.GetRange(ParameterType.InnerDiameter),
+                Is.EqualTo((5.0, 5.0)));
+            Assert.That(parameters.GetErrorMessages(), Is.Empty);
         }
 
-        /// <summary>
-        /// Проверяет подсказки для случая, когда допустимый диапазон
-        /// отсутствует.
-        /// </summary>
-        private static void ImpossibleRange_SuggestsChangingOtherDimensions()
+        [TestCase(
+            TestName = "Недопустимый диапазон предлагает изменить размеры")]
+        public void ImpossibleRange_SuggestsChangingOtherDimensions()
         {
             var parameters = new WasherParameters();
             parameters.SetValue(ParameterType.OuterDiameter, 20);
@@ -160,40 +146,99 @@ namespace WasherPlugin.Tests
             parameters.SetValue(ParameterType.MinWall, 10);
 
             var errors = parameters.GetErrorMessages();
-            Require(
-                errors[ParameterType.InnerDiameter].Contains("увеличьте D")
-                    && errors[ParameterType.Eccentricity]
-                        .Contains("увеличьте D"),
-                "Подсказка при отсутствии допустимого диапазона.");
+            Assert.That(
+                errors[ParameterType.InnerDiameter],
+                Does.Contain("увеличьте D"));
+            Assert.That(
+                errors[ParameterType.Eccentricity],
+                Does.Contain("увеличьте D"));
         }
 
-        /// <summary>
-        /// Проверяет сообщение об ошибке при значении, которое не является
-        /// конечным числом.
-        /// </summary>
-        /// <param name="value">Проверяемое неконечное значение.</param>
-        private static void NonFiniteInput_RequiresNumber(double value)
+        [TestCase(
+            ParameterType.OuterDiameter,
+            20,
+            200,
+            TestName = "D принимает границы 20 и 200 мм")]
+        [TestCase(
+            ParameterType.Thickness,
+            1,
+            50,
+            TestName = "H принимает границы 1 и 50 мм")]
+        [TestCase(
+            ParameterType.MinWall,
+            0.5,
+            10,
+            TestName = "S принимает границы 0,5 и 10 мм")]
+        public void FixedParameterLimits_AcceptBoundaries(
+            ParameterType type,
+            double minimum,
+            double maximum)
+        {
+            var parameters = new WasherParameters();
+            parameters.SetValue(type, minimum);
+            Assert.That(
+                parameters.GetErrorMessages().ContainsKey(type),
+                Is.False);
+
+            parameters.SetValue(type, maximum);
+            Assert.That(
+                parameters.GetErrorMessages().ContainsKey(type),
+                Is.False);
+        }
+
+        [TestCase(
+            ParameterType.OuterDiameter,
+            19,
+            TestName = "D отклоняется ниже 20 мм")]
+        [TestCase(
+            ParameterType.OuterDiameter,
+            201,
+            TestName = "D отклоняется выше 200 мм")]
+        [TestCase(
+            ParameterType.Thickness,
+            0.9,
+            TestName = "H отклоняется ниже 1 мм")]
+        [TestCase(
+            ParameterType.Thickness,
+            51,
+            TestName = "H отклоняется выше 50 мм")]
+        [TestCase(
+            ParameterType.MinWall,
+            0.4,
+            TestName = "S отклоняется ниже 0,5 мм")]
+        [TestCase(
+            ParameterType.MinWall,
+            11,
+            TestName = "S отклоняется выше 10 мм")]
+        public void FixedParameterLimits_RejectValuesOutsideBoundaries(
+            ParameterType type,
+            double value)
+        {
+            var parameters = new WasherParameters();
+            parameters.SetValue(type, value);
+
+            Assert.That(
+                parameters.GetErrorMessages().ContainsKey(type),
+                Is.True);
+        }
+
+        [TestCase(
+            double.NaN,
+            TestName = "NaN отклоняется как нечисловой ввод")]
+        [TestCase(
+            double.PositiveInfinity,
+            TestName = "Положительная бесконечность отклоняется")]
+        [TestCase(
+            double.NegativeInfinity,
+            TestName = "Отрицательная бесконечность отклоняется")]
+        public void NonFiniteInput_RequiresNumber(double value)
         {
             var parameters = new WasherParameters();
             parameters.SetValue(ParameterType.Thickness, value);
 
-            Require(
-                parameters.GetErrorMessages()[ParameterType.Thickness]
-                    == "H: введите число.",
-                "Сообщение при нечисловом вводе.");
-        }
-
-        /// <summary>
-        /// Прерывает сценарий проверки, если его условие не выполнено.
-        /// </summary>
-        /// <param name="condition">Проверяемое условие.</param>
-        /// <param name="message">Описание причины провала проверки.</param>
-        private static void Require(bool condition, string message)
-        {
-            if (!condition)
-            {
-                throw new InvalidOperationException(message);
-            }
+            Assert.That(
+                parameters.GetErrorMessages()[ParameterType.Thickness],
+                Is.EqualTo("H: введите число."));
         }
     }
 }

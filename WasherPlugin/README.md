@@ -35,8 +35,20 @@ dotnet build WasherPlugin/WasherPlugin/WasherPlugin.sln -c Release
 
 ## Тесты
 
-Проверки запускаются без nanoCAD и дополнительных пакетов.
+Модульные тесты NUnit запускаются без nanoCAD. Для запуска из корня
+репозитория выполните:
 
 ```powershell
-dotnet run --project WasherPlugin/WasherPlugin.Tests -c Release
+dotnet test WasherPlugin/WasherPlugin.Tests/WasherPlugin.Tests.csproj
 ```
+
+Обычный запуск показывает итоговое количество и результат тестов. Чтобы
+увидеть имена каждого теста в консоли, добавьте подробный вывод:
+
+```powershell
+dotnet test WasherPlugin/WasherPlugin.Tests/WasherPlugin.Tests.csproj `
+  --logger 'console;verbosity=normal'
+```
+
+Для запуска из Visual Studio откройте решение и выберите
+**Тест → Обозреватель тестов → Выполнить все тесты**.
