@@ -53,13 +53,43 @@ namespace WasherPlugin.Wrapper
         }
 
         /// <summary>
-        /// Смещает тело вдоль оси X.
+        /// Создаёт круглый усечённый конус по нижнему и верхнему радиусам.
+        /// </summary>
+        /// <param name="height">Высота тела в миллиметрах.</param>
+        /// <param name="bottomRadius">Радиус нижнего основания.</param>
+        /// <param name="topRadius">Радиус верхнего основания.</param>
+        /// <returns>Созданное тело.</returns>
+        public Solid3d CreateFrustum(
+            double height,
+            double bottomRadius,
+            double topRadius)
+        {
+            var solid = new Solid3d();
+            try
+            {
+                solid.CreateFrustum(
+                    height,
+                    bottomRadius,
+                    bottomRadius,
+                    topRadius);
+                return solid;
+            }
+            catch
+            {
+                solid.Dispose();
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Смещает тело вдоль осей X и Z.
         /// </summary>
         /// <param name="solid">Тело, которое нужно переместить.</param>
-        /// <param name="offsetX">Смещение в миллиметрах.</param>
-        public void Move(Solid3d solid, double offsetX)
+        /// <param name="offsetX">Смещение по X в миллиметрах.</param>
+        /// <param name="offsetZ">Смещение по Z в миллиметрах.</param>
+        public void Move(Solid3d solid, double offsetX, double offsetZ = 0)
         {
-            var offset = new Vector3d(offsetX, 0, 0);
+            var offset = new Vector3d(offsetX, 0, offsetZ);
             solid.TransformBy(Matrix3d.Displacement(offset));
         }
 

@@ -35,7 +35,16 @@ namespace WasherPlugin.Model
                     new Parameter("e", 5, 0, null)
                 },
                 { ParameterType.MinWall, new Parameter("S", 5, 0.5, 10) },
+                {
+                    ParameterType.ChamferWidth,
+                    new Parameter("c", 1, 0, null)
+                },
             };
+
+        /// <summary>
+        /// Определяет, нужно ли строить фаску у верхней кромки отверстия.
+        /// </summary>
+        public bool ChamferEnabled { get; set; }
 
         /// <summary>
         /// Возвращает фактическую толщину стенки в самом узком месте.
@@ -84,6 +93,7 @@ namespace WasherPlugin.Model
             {
                 ParameterType.InnerDiameter => CalculateMaxInnerDiameter(),
                 ParameterType.Eccentricity => CalculateMaxEccentricity(),
+                ParameterType.ChamferWidth => CalculateMaxChamferWidth(),
 
                 // У остальных параметров верхняя граница задана в словаре.
                 _ => parameter.FixedMaximum!.Value,
@@ -111,16 +121,33 @@ namespace WasherPlugin.Model
             var errors = new Dictionary<ParameterType, string>();
             foreach (var entry in _parameters)
             {
+                if (entry.Key == ParameterType.ChamferWidth
+                    && !ChamferEnabled)
+                {
+                    continue;
+                }
+
                 Parameter parameter = entry.Value;
                 var (minimum, maximum) = GetRange(entry.Key);
                 double tolerance = parameter.FixedMaximum.HasValue
                     ? 0
                     : ComparisonTolerance;
-                string? error = GetRangeError(
-                    parameter,
-                    minimum,
-                    maximum,
-                    tolerance);
+                string? error;
+                if (entry.Key == ParameterType.ChamferWidth
+                    && double.IsFinite(parameter.Value)
+                    && parameter.Value <= 0)
+                {
+                    error = "задайте ширину больше 0 мм.";
+                }
+                else
+                {
+                    error = GetRangeError(
+                        parameter,
+                        minimum,
+                        maximum,
+                        tolerance);
+                }
+
                 if (error != null)
                 {
                     errors.Add(entry.Key, error);
@@ -151,28 +178,32 @@ namespace WasherPlugin.Model
             double maximum,
             double tolerance)
         {
-            string symbol = parameter.Symbol;
             if (!double.IsFinite(parameter.Value))
             {
-                return $"{symbol}: введите число.";
+                return "введите число.";
+            }
+
+            if (!double.IsFinite(maximum))
+            {
+                return "невозможно рассчитать допустимый диапазон.";
             }
 
             if (maximum < minimum)
             {
-                return $"{symbol}: увеличьте D "
+                return "увеличьте D "
                     + "или уменьшите другие параметры.";
             }
 
             if (parameter.Value < minimum)
             {
-                return $"{symbol}: увеличьте значение "
+                return "увеличьте значение "
                     + $"до {minimum.ToString(FormatConstants.NumberFormat)} "
                     + "мм или выше.";
             }
 
             if (parameter.Value > maximum + tolerance)
             {
-                return $"{symbol}: уменьшите значение до "
+                return "уменьшите значение до "
                     + $"{maximum.ToString(FormatConstants.NumberFormat)} мм.";
             }
 
@@ -192,8 +223,10 @@ namespace WasherPlugin.Model
             double eccentricity =
                 GetValueForCalculation(ParameterType.Eccentricity);
             double minWall = GetValueForCalculation(ParameterType.MinWall);
+            double chamferWidth = GetChamferAllowance();
 
-            return outerDiameter - (2 * (eccentricity + minWall));
+            return outerDiameter
+                - (2 * (eccentricity + minWall + chamferWidth));
         }
 
         /// <summary>
@@ -207,8 +240,46 @@ namespace WasherPlugin.Model
             double innerDiameter =
                 GetValueForCalculation(ParameterType.InnerDiameter);
             double minWall = GetValueForCalculation(ParameterType.MinWall);
+            double chamferWidth = GetChamferAllowance();
 
-            return ((outerDiameter - innerDiameter) / 2) - minWall;
+            return ((outerDiameter - innerDiameter) / 2)
+                - minWall
+                - chamferWidth;
+        }
+
+        /// <summary>
+        /// Вычисляет наибольшую ширину фаски с учётом высоты и стенки.
+        /// </summary>
+        /// <returns>Верхняя граница ширины фаски в миллиметрах.</returns>
+        private double CalculateMaxChamferWidth()
+        {
+            double thickness =
+                GetValueForCalculation(ParameterType.Thickness);
+            double outerDiameter =
+                GetValueForCalculation(ParameterType.OuterDiameter);
+            double innerDiameter = GetValue(ParameterType.InnerDiameter);
+            double eccentricity = GetValue(ParameterType.Eccentricity);
+            double minWall = GetValueForCalculation(ParameterType.MinWall);
+            double wallAllowance =
+                ((outerDiameter - innerDiameter) / 2)
+                - eccentricity
+                - minWall;
+
+            return Math.Min(thickness, wallAllowance);
+        }
+
+        /// <summary>
+        /// Возвращает ширину фаски, учитываемую при расчёте стенки.
+        /// </summary>
+        /// <returns>
+        /// Ширина фаски или ноль, если фаска не используется.
+        /// </returns>
+        private double GetChamferAllowance()
+        {
+            double width = GetValue(ParameterType.ChamferWidth);
+            return ChamferEnabled && double.IsFinite(width)
+                ? Math.Max(0, width)
+                : 0;
         }
 
         /// <summary>

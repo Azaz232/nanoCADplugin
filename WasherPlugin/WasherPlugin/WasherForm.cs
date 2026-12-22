@@ -49,6 +49,11 @@ namespace WasherPlugin
         private readonly Button _buildButton = new Button();
 
         /// <summary>
+        /// Включает фаску на верхней кромке отверстия.
+        /// </summary>
+        private readonly CheckBox _chamferCheckBox = new CheckBox();
+
+        /// <summary>
         /// Создаёт элементы окна и отображает начальные диапазоны и сообщения
         /// проверки.
         /// </summary>
@@ -75,6 +80,7 @@ namespace WasherPlugin
                 ParameterType.InnerDiameter => ("Диаметр отверстия", "d"),
                 ParameterType.Eccentricity => ("Эксцентриситет", "e"),
                 ParameterType.MinWall => ("Мин. толщина стенки", "S"),
+                ParameterType.ChamferWidth => ("Ширина фаски", "c"),
                 _ => throw new ArgumentOutOfRangeException(nameof(parameter)),
             };
         }
@@ -168,12 +174,29 @@ namespace WasherPlugin
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
+            int row = 0;
             foreach (var parameter in Enum.GetValues<ParameterType>())
             {
-                AddParameterRow(layout, parameter);
+                if (parameter == ParameterType.ChamferWidth)
+                {
+                    continue;
+                }
+
+                AddParameterRow(layout, parameter, row++);
             }
 
-            int errorsRow = _textBoxes.Count;
+            _chamferCheckBox.Text = "Добавить фаску 45°";
+            _chamferCheckBox.AutoSize = true;
+            _chamferCheckBox.Margin = new Padding(3, 8, 3, 3);
+            _chamferCheckBox.CheckedChanged += ChamferCheckBox_CheckedChanged;
+            layout.Controls.Add(_chamferCheckBox, 0, row);
+            layout.SetColumnSpan(_chamferCheckBox, layout.ColumnCount);
+            row++;
+
+            AddParameterRow(layout, ParameterType.ChamferWidth, row++);
+            _textBoxes[ParameterType.ChamferWidth].Enabled = false;
+
+            int errorsRow = row;
             _errorMessages.AutoSize = true;
             _errorMessages.MaximumSize = new Size(480, 0);
             _errorMessages.AutoSizeMode = AutoSizeMode.GrowAndShrink;
@@ -218,6 +241,22 @@ namespace WasherPlugin
         }
 
         /// <summary>
+        /// Включает или выключает ввод ширины фаски и её проверку.
+        /// </summary>
+        /// <param name="sender">Флажок, вызвавший событие.</param>
+        /// <param name="e">Данные события изменения состояния.</param>
+        private void ChamferCheckBox_CheckedChanged(
+            object? sender,
+            EventArgs e)
+        {
+            _textBoxes[ParameterType.ChamferWidth].Enabled =
+                _chamferCheckBox.Checked;
+            ReadParameters();
+            UpdateLimits();
+            ShowErrors(_parameters.GetErrorMessages());
+        }
+
+        /// <summary>
         /// Запускает построение и закрывает форму после успеха либо
         /// показывает причину ошибки.
         /// </summary>
@@ -246,6 +285,7 @@ namespace WasherPlugin
         /// </summary>
         private void ReadParameters()
         {
+            _parameters.ChamferEnabled = _chamferCheckBox.Checked;
             foreach (var input in _textBoxes)
             {
                 _parameters.SetValue(input.Key, ReadValue(input.Value.Text));
@@ -331,11 +371,12 @@ namespace WasherPlugin
         /// <param name="parameter">
         /// Тип параметра, для которого создаётся строка.
         /// </param>
+        /// <param name="row">Номер строки таблицы.</param>
         private void AddParameterRow(
             TableLayoutPanel layout,
-            ParameterType parameter)
+            ParameterType parameter,
+            int row)
         {
-            int row = _textBoxes.Count;
             var caption = GetParameterCaption(parameter);
             double initialValue = _parameters.GetValue(parameter);
             var captionPanel = new FlowLayoutPanel

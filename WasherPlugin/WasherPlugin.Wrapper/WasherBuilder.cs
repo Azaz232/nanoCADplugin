@@ -38,6 +38,8 @@ namespace WasherPlugin.Wrapper
                 parameters.GetValue(ParameterType.InnerDiameter);
             double eccentricity =
                 parameters.GetValue(ParameterType.Eccentricity);
+            double chamferWidth =
+                parameters.GetValue(ParameterType.ChamferWidth);
 
             _wrapper.Connect();
             using (var body = CreateBody(outerDiameter, thickness))
@@ -47,6 +49,18 @@ namespace WasherPlugin.Wrapper
                 eccentricity))
             {
                 CutHole(body, hole);
+                if (parameters.ChamferEnabled)
+                {
+                    using (var chamfer = CreateChamfer(
+                        innerDiameter,
+                        chamferWidth,
+                        eccentricity,
+                        thickness))
+                    {
+                        CutHole(body, chamfer);
+                    }
+                }
+
                 _wrapper.AddToDocument(body);
             }
         }
@@ -103,6 +117,39 @@ namespace WasherPlugin.Wrapper
         private void CutHole(Solid3d body, Solid3d hole)
         {
             _wrapper.Subtract(body, hole);
+        }
+
+        /// <summary>
+        /// Создаёт инструмент для фаски на верхней кромке отверстия.
+        /// </summary>
+        /// <param name="innerDiameter">Диаметр отверстия.</param>
+        /// <param name="chamferWidth">Ширина фаски в миллиметрах.</param>
+        /// <param name="eccentricity">Смещение отверстия по X.</param>
+        /// <param name="thickness">Толщина шайбы.</param>
+        /// <returns>Конус для вычитания из тела шайбы.</returns>
+        private Solid3d CreateChamfer(
+            double innerDiameter,
+            double chamferWidth,
+            double eccentricity,
+            double thickness)
+        {
+            var chamfer = _wrapper.CreateFrustum(
+                chamferWidth,
+                innerDiameter / 2,
+                (innerDiameter / 2) + chamferWidth);
+            try
+            {
+                _wrapper.Move(
+                    chamfer,
+                    eccentricity,
+                    (thickness - chamferWidth) / 2);
+                return chamfer;
+            }
+            catch
+            {
+                chamfer.Dispose();
+                throw;
+            }
         }
     }
 }

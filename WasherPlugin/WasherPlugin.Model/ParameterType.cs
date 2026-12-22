@@ -29,5 +29,10 @@ namespace WasherPlugin.Model
         /// Минимальная допустимая толщина стенки S.
         /// </summary>
         MinWall,
+
+        /// <summary>
+        /// Ширина фаски на отверстии c.
+        /// </summary>
+        ChamferWidth,
     }
 }

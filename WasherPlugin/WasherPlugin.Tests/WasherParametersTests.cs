@@ -35,6 +35,7 @@ namespace WasherPlugin.Tests
             Assert.That(
                 parameters.GetRange(ParameterType.InnerDiameter),
                 Is.EqualTo((5.0, 40.0)));
+            Assert.That(parameters.ChamferEnabled, Is.False);
             Assert.That(parameters.GetErrorMessages(), Is.Empty);
         }
 
@@ -86,7 +87,14 @@ namespace WasherPlugin.Tests
                 Is.EqualTo(12));
             Assert.That(
                 parameters.GetErrorMessages().Keys,
-                Is.EquivalentTo(Enum.GetValues<ParameterType>()));
+                Is.EquivalentTo(new[]
+                {
+                    ParameterType.OuterDiameter,
+                    ParameterType.Thickness,
+                    ParameterType.InnerDiameter,
+                    ParameterType.Eccentricity,
+                    ParameterType.MinWall,
+                }));
         }
 
         [TestCase(TestName = "Минимальная стенка принимается на границе")]
@@ -238,7 +246,83 @@ namespace WasherPlugin.Tests
 
             Assert.That(
                 parameters.GetErrorMessages()[ParameterType.Thickness],
-                Is.EqualTo("H: введите число."));
+                Is.EqualTo("введите число."));
+        }
+
+        [TestCase(TestName = "Фаска уменьшает допустимые диапазоны d и e")]
+        public void ChamferWidth_ReducesDependentRanges()
+        {
+            var parameters = new WasherParameters
+            {
+                ChamferEnabled = true,
+            };
+
+            Assert.That(
+                parameters.GetRange(ParameterType.InnerDiameter),
+                Is.EqualTo((5.0, 38.0)));
+            Assert.That(
+                parameters.GetRange(ParameterType.Eccentricity),
+                Is.EqualTo((0.0, 14.0)));
+            Assert.That(parameters.GetErrorMessages(), Is.Empty);
+        }
+
+        [TestCase(TestName = "Фаска помещается по толщине шайбы")]
+        public void ChamferWidth_IsLimitedByThickness()
+        {
+            var parameters = new WasherParameters
+            {
+                ChamferEnabled = true,
+            };
+            parameters.SetValue(ParameterType.Thickness, 2);
+            parameters.SetValue(ParameterType.ChamferWidth, 2);
+
+            Assert.That(
+                parameters.GetRange(ParameterType.ChamferWidth),
+                Is.EqualTo((0.0, 2.0)));
+            Assert.That(parameters.GetErrorMessages(), Is.Empty);
+
+            parameters.SetValue(ParameterType.ChamferWidth, 2.1);
+            Assert.That(
+                parameters.GetErrorMessages().ContainsKey(
+                    ParameterType.ChamferWidth),
+                Is.True);
+        }
+
+        [TestCase(TestName = "Фаска сохраняет минимальную толщину стенки")]
+        public void ChamferWidth_IsLimitedByRemainingWall()
+        {
+            var parameters = new WasherParameters
+            {
+                ChamferEnabled = true,
+            };
+            parameters.SetValue(ParameterType.InnerDiameter, 40);
+            parameters.SetValue(ParameterType.Eccentricity, 0);
+            parameters.SetValue(ParameterType.ChamferWidth, 5);
+
+            Assert.That(
+                parameters.GetRange(ParameterType.ChamferWidth),
+                Is.EqualTo((0.0, 5.0)));
+            Assert.That(parameters.GetErrorMessages(), Is.Empty);
+
+            parameters.SetValue(ParameterType.ChamferWidth, 5.1);
+            Assert.That(
+                parameters.GetErrorMessages().ContainsKey(
+                    ParameterType.ChamferWidth),
+                Is.True);
+        }
+
+        [TestCase(TestName = "Нулевая ширина фаски отклоняется")]
+        public void EnabledChamfer_RequiresPositiveWidth()
+        {
+            var parameters = new WasherParameters
+            {
+                ChamferEnabled = true,
+            };
+            parameters.SetValue(ParameterType.ChamferWidth, 0);
+
+            Assert.That(
+                parameters.GetErrorMessages()[ParameterType.ChamferWidth],
+                Is.EqualTo("задайте ширину больше 0 мм."));
         }
     }
 }
