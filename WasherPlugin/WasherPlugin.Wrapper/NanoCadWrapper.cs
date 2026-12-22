@@ -218,8 +218,8 @@ namespace WasherPlugin.Wrapper
         }
 
         /// <summary>
-        /// Создаёт лист и записывает объекты непосредственно в его бумажное
-        /// пространство.
+        /// Создаёт лист и совмещает начало координат вида с центром
+        /// области печати.
         /// </summary>
         /// <param name="layoutName">Желаемое имя листа.</param>
         /// <param name="entities">Объекты для размещения на листе.</param>
@@ -258,9 +258,11 @@ namespace WasherPlugin.Wrapper
                     var paperSpace = (BlockTableRecord)transaction.GetObject(
                         layout.BlockTableRecordId,
                         OpenMode.ForWrite);
+                    Matrix3d placement = GetLayoutPlacement(layout);
                     foreach (Entity entity in entities)
                     {
                         entity.SetDatabaseDefaults(_database);
+                        entity.TransformBy(placement);
                         paperSpace.AppendEntity(entity);
                         transaction.AddNewlyCreatedDBObject(entity, true);
                     }
@@ -268,6 +270,41 @@ namespace WasherPlugin.Wrapper
                     transaction.Commit();
                 }
             }
+        }
+
+        /// <summary>
+        /// Вычисляет общий перенос контуров и размеров на лист.
+        /// </summary>
+        /// <param name="layout">Созданный лист.</param>
+        /// <returns>Перенос из точки (0, 0) в центр области печати.</returns>
+        private static Matrix3d GetLayoutPlacement(Layout layout)
+        {
+            Point2d paper = layout.PlotPaperSize;
+            Extents2d margins = layout.PlotPaperMargins;
+            double width = paper.X - margins.MinPoint.X - margins.MaxPoint.X;
+            double height = paper.Y - margins.MinPoint.Y - margins.MaxPoint.Y;
+
+            // Размер бумаги и поля заданы до поворота листа.
+            if (layout.PlotRotation == PlotRotation.Degrees090
+                || layout.PlotRotation == PlotRotation.Degrees270)
+            {
+                (width, height) = (height, width);
+            }
+
+            // API возвращает размеры бумаги и смещение печати в миллиметрах.
+            Point2d origin = layout.PlotOrigin;
+            CustomScale scale = layout.CustomPrintScale;
+            double unitsPerMillimeter = scale.Denominator / scale.Numerator;
+            if (layout.PlotPaperUnits == PlotPaperUnit.Inches)
+            {
+                unitsPerMillimeter /= 25.4;
+            }
+
+            var offset = new Vector3d(
+                ((width / 2) - origin.X) * unitsPerMillimeter,
+                ((height / 2) - origin.Y) * unitsPerMillimeter,
+                0);
+            return Matrix3d.Displacement(offset);
         }
 
         /// <summary>
