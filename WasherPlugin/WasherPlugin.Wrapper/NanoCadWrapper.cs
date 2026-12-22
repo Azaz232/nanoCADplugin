@@ -107,13 +107,17 @@ namespace WasherPlugin.Wrapper
         /// <param name="radius">Радиус окружности.</param>
         /// <param name="angle">Угол линии размера в радианах.</param>
         /// <param name="leaderLength">Длина выноса размерной линии.</param>
+        /// <param name="showFarSide">
+        /// Показывать ли вторую половину размерной линии и её стрелку.
+        /// </param>
         /// <returns>Размерный объект диаметра.</returns>
         public DiametricDimension CreateDiameterDimension(
             double centerX,
             double centerY,
             double radius,
             double angle,
-            double leaderLength)
+            double leaderLength,
+            bool showFarSide = true)
         {
             if (_database == null)
             {
@@ -125,12 +129,19 @@ namespace WasherPlugin.Wrapper
             var center = new Point3d(centerX, centerY, 0);
             Point3d chordPoint = center + (direction * radius);
             Point3d farChordPoint = center - (direction * radius);
-            return new DiametricDimension(
+            var dimension = new DiametricDimension(
                 chordPoint,
                 farChordPoint,
                 leaderLength,
                 null!,
                 _database.Dimstyle);
+            if (!showFarSide)
+            {
+                // Для измерения диаметра нужны обе точки окружности.
+                dimension.Dimsd2 = true;
+            }
+
+            return dimension;
         }
 
         /// <summary>

@@ -89,7 +89,9 @@ namespace WasherPlugin.Wrapper
             double outerRadius = outerDiameter / 2;
             double innerRadius = innerDiameter / 2;
             double outerDimensionAngle = Math.PI / 4;
-            double innerDimensionAngle = 5 * Math.PI / 4;
+
+            // От правого края отверстия до наружного контура и ещё 8 мм.
+            double innerLeaderLength = parameters.WallThickness + 8;
 
             _wrapper.Connect();
             using (var outerCircle = _wrapper.CreateCircle(
@@ -112,8 +114,9 @@ namespace WasherPlugin.Wrapper
                     eccentricity,
                     0,
                     innerRadius,
-                    innerDimensionAngle,
-                    8))
+                    angle: 0,
+                    leaderLength: innerLeaderLength,
+                    showFarSide: false))
             using (var eccentricityDimension =
                 _wrapper.CreateAlignedDimension(
                     new Point3d(0, 0, 0),
