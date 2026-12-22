@@ -54,6 +54,11 @@ namespace WasherPlugin
         private readonly CheckBox _chamferCheckBox = new CheckBox();
 
         /// <summary>
+        /// Запрашивает построение вида сверху на отдельном листе.
+        /// </summary>
+        private readonly CheckBox _topViewCheckBox = new CheckBox();
+
+        /// <summary>
         /// Создаёт элементы окна и отображает начальные диапазоны и сообщения
         /// проверки.
         /// </summary>
@@ -196,6 +201,13 @@ namespace WasherPlugin
             AddParameterRow(layout, ParameterType.ChamferWidth, row++);
             _textBoxes[ParameterType.ChamferWidth].Enabled = false;
 
+            _topViewCheckBox.Text = "Построить вид сверху";
+            _topViewCheckBox.AutoSize = true;
+            _topViewCheckBox.Margin = new Padding(3, 8, 3, 3);
+            layout.Controls.Add(_topViewCheckBox, 0, row);
+            layout.SetColumnSpan(_topViewCheckBox, layout.ColumnCount);
+            row++;
+
             int errorsRow = row;
             _errorMessages.AutoSize = true;
             _errorMessages.MaximumSize = new Size(480, 0);
@@ -267,6 +279,11 @@ namespace WasherPlugin
             try
             {
                 _builder.Build(_parameters);
+                if (_topViewCheckBox.Checked)
+                {
+                    _builder.BuildTopView(_parameters);
+                }
+
                 DialogResult = DialogResult.OK;
             }
             catch (CadException exception)
@@ -274,6 +291,10 @@ namespace WasherPlugin
                 ShowBuildError(exception.Message);
             }
             catch (InvalidOperationException exception)
+            {
+                ShowBuildError(exception.Message);
+            }
+            catch (ArgumentException exception)
             {
                 ShowBuildError(exception.Message);
             }
