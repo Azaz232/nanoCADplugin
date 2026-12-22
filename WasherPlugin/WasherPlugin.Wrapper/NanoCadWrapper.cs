@@ -82,6 +82,24 @@ namespace WasherPlugin.Wrapper
         }
 
         /// <summary>
+        /// Создаёт окружность в плоскости XY.
+        /// </summary>
+        /// <param name="centerX">Координата центра по X.</param>
+        /// <param name="centerY">Координата центра по Y.</param>
+        /// <param name="radius">Радиус окружности.</param>
+        /// <returns>Созданная окружность.</returns>
+        public Circle CreateCircle(
+            double centerX,
+            double centerY,
+            double radius)
+        {
+            return new Circle(
+                new Point3d(centerX, centerY, 0),
+                Vector3d.ZAxis,
+                radius);
+        }
+
+        /// <summary>
         /// Смещает тело вдоль осей X и Z.
         /// </summary>
         /// <param name="solid">Тело, которое нужно переместить.</param>
@@ -106,13 +124,13 @@ namespace WasherPlugin.Wrapper
         }
 
         /// <summary>
-        /// Записывает тело в текущее пространство чертежа и фиксирует
+        /// Записывает объекты в текущее пространство чертежа и фиксирует
         /// транзакцию.
         /// </summary>
-        /// <param name="solid">
-        /// Готовое тело, которое нужно добавить в чертёж.
+        /// <param name="entities">
+        /// Готовые объекты, которые нужно добавить в чертёж.
         /// </param>
-        public void AddToDocument(Solid3d solid)
+        public void AddToDocument(params Entity[] entities)
         {
             if (_document == null || _database == null)
             {
@@ -120,16 +138,123 @@ namespace WasherPlugin.Wrapper
                     "Подключитесь к активному чертежу.");
             }
 
+            ValidateEntities(entities);
             using (var documentLock = _document.LockDocument())
             using (var transaction =
                 _database.TransactionManager.StartTransaction())
             {
                 var space = (BlockTableRecord)transaction.GetObject(
                     _database.CurrentSpaceId, OpenMode.ForWrite);
-                solid.SetDatabaseDefaults(_database);
-                space.AppendEntity(solid);
-                transaction.AddNewlyCreatedDBObject(solid, true);
+                foreach (Entity entity in entities)
+                {
+                    ArgumentNullException.ThrowIfNull(entity);
+                    entity.SetDatabaseDefaults(_database);
+                    space.AppendEntity(entity);
+                    transaction.AddNewlyCreatedDBObject(entity, true);
+                }
+
                 transaction.Commit();
+            }
+        }
+
+        /// <summary>
+        /// Создаёт лист и записывает объекты непосредственно в его бумажное
+        /// пространство.
+        /// </summary>
+        /// <param name="layoutName">Желаемое имя листа.</param>
+        /// <param name="entities">Объекты для размещения на листе.</param>
+        public void AddToNewLayout(string layoutName, params Entity[] entities)
+        {
+            if (string.IsNullOrWhiteSpace(layoutName))
+            {
+                throw new ArgumentException(
+                    "Укажите имя листа.",
+                    nameof(layoutName));
+            }
+
+            if (_document == null || _database == null)
+            {
+                throw new InvalidOperationException(
+                    "Подключитесь к активному чертежу.");
+            }
+
+            ValidateEntities(entities);
+            using (var documentLock = _document.LockDocument())
+            {
+                LayoutManager layoutManager = LayoutManager.Current;
+                string uniqueLayoutName = GetUniqueLayoutName(
+                    _database,
+                    layoutName);
+                ObjectId layoutId =
+                    layoutManager.CreateLayout(uniqueLayoutName);
+                layoutManager.CurrentLayout = uniqueLayoutName;
+
+                using (var transaction =
+                    _database.TransactionManager.StartTransaction())
+                {
+                    var layout = (Layout)transaction.GetObject(
+                        layoutId,
+                        OpenMode.ForRead);
+                    var paperSpace = (BlockTableRecord)transaction.GetObject(
+                        layout.BlockTableRecordId,
+                        OpenMode.ForWrite);
+                    foreach (Entity entity in entities)
+                    {
+                        entity.SetDatabaseDefaults(_database);
+                        paperSpace.AppendEntity(entity);
+                        transaction.AddNewlyCreatedDBObject(entity, true);
+                    }
+
+                    transaction.Commit();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Возвращает имя листа, которого ещё нет в текущем документе.
+        /// </summary>
+        /// <param name="database">База данных документа.</param>
+        /// <param name="baseName">Предпочтительное имя листа.</param>
+        /// <returns>Свободное имя листа.</returns>
+        private static string GetUniqueLayoutName(
+            Database database,
+            string baseName)
+        {
+            using (var transaction =
+                database.TransactionManager.StartTransaction())
+            {
+                var layouts = (DBDictionary)transaction.GetObject(
+                    database.LayoutDictionaryId,
+                    OpenMode.ForRead);
+                string candidate = baseName;
+                int suffix = 2;
+                while (layouts.Contains(candidate))
+                {
+                    candidate = $"{baseName} {suffix}";
+                    suffix++;
+                }
+
+                return candidate;
+            }
+        }
+
+        /// <summary>
+        /// Проверяет, что для записи передан хотя бы один объект.
+        /// </summary>
+        /// <param name="entities">Проверяемые объекты.</param>
+        private static void ValidateEntities(Entity[] entities)
+        {
+            ArgumentNullException.ThrowIfNull(entities);
+            if (entities.Length == 0)
+            {
+                throw new ArgumentException(
+                    "Добавьте хотя бы один объект.",
+                    nameof(entities));
+            }
+
+            foreach (Entity entity in entities)
+            {
+                ArgumentNullException.ThrowIfNull(entity);
             }
         }
     }

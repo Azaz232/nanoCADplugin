@@ -66,6 +66,44 @@ namespace WasherPlugin.Wrapper
         }
 
         /// <summary>
+        /// Создаёт лист с внешним контуром и смещённым отверстием.
+        /// </summary>
+        /// <param name="parameters">Проверяемые параметры шайбы.</param>
+        public void BuildTopViewContours(WasherParameters parameters)
+        {
+            ArgumentNullException.ThrowIfNull(parameters);
+            if (parameters.GetErrorMessages().Count != 0)
+            {
+                throw new ArgumentException(
+                    "Исправьте параметры шайбы.",
+                    nameof(parameters));
+            }
+
+            double outerDiameter =
+                parameters.GetValue(ParameterType.OuterDiameter);
+            double innerDiameter =
+                parameters.GetValue(ParameterType.InnerDiameter);
+            double eccentricity =
+                parameters.GetValue(ParameterType.Eccentricity);
+
+            _wrapper.Connect();
+            using (var outerCircle = _wrapper.CreateCircle(
+                0,
+                0,
+                outerDiameter / 2))
+            using (var holeCircle = _wrapper.CreateCircle(
+                eccentricity,
+                0,
+                innerDiameter / 2))
+            {
+                _wrapper.AddToNewLayout(
+                    "Вид сверху",
+                    outerCircle,
+                    holeCircle);
+            }
+        }
+
+        /// <summary>
         /// Создаёт внешний цилиндр шайбы.
         /// </summary>
         /// <param name="outerDiameter">
