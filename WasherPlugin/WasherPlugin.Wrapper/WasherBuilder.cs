@@ -2,6 +2,7 @@ namespace WasherPlugin.Wrapper
 {
     using System;
     using Teigha.DatabaseServices;
+    using Teigha.Geometry;
     using WasherPlugin.Model;
 
     /// <summary>
@@ -69,7 +70,7 @@ namespace WasherPlugin.Wrapper
         /// Создаёт лист с внешним контуром и смещённым отверстием.
         /// </summary>
         /// <param name="parameters">Проверяемые параметры шайбы.</param>
-        public void BuildTopViewContours(WasherParameters parameters)
+        public void BuildTopView(WasherParameters parameters)
         {
             ArgumentNullException.ThrowIfNull(parameters);
             if (parameters.GetErrorMessages().Count != 0)
@@ -85,21 +86,47 @@ namespace WasherPlugin.Wrapper
                 parameters.GetValue(ParameterType.InnerDiameter);
             double eccentricity =
                 parameters.GetValue(ParameterType.Eccentricity);
+            double outerRadius = outerDiameter / 2;
+            double innerRadius = innerDiameter / 2;
+            double outerDimensionAngle = Math.PI / 4;
+            double innerDimensionAngle = 5 * Math.PI / 4;
 
             _wrapper.Connect();
             using (var outerCircle = _wrapper.CreateCircle(
                 0,
                 0,
-                outerDiameter / 2))
+                outerRadius))
             using (var holeCircle = _wrapper.CreateCircle(
                 eccentricity,
                 0,
-                innerDiameter / 2))
+                innerRadius))
+            using (var outerDiameterDimension =
+                _wrapper.CreateDiameterDimension(
+                    0,
+                    0,
+                    outerRadius,
+                    outerDimensionAngle,
+                    10))
+            using (var innerDiameterDimension =
+                _wrapper.CreateDiameterDimension(
+                    eccentricity,
+                    0,
+                    innerRadius,
+                    innerDimensionAngle,
+                    8))
+            using (var eccentricityDimension =
+                _wrapper.CreateAlignedDimension(
+                    new Point3d(0, 0, 0),
+                    new Point3d(eccentricity, 0, 0),
+                    new Point3d(eccentricity / 2, -outerRadius - 12, 0)))
             {
                 _wrapper.AddToNewLayout(
                     "Вид сверху",
                     outerCircle,
-                    holeCircle);
+                    holeCircle,
+                    outerDiameterDimension,
+                    innerDiameterDimension,
+                    eccentricityDimension);
             }
         }
 

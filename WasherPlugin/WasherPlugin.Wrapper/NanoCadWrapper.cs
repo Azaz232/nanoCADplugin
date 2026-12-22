@@ -100,6 +100,66 @@ namespace WasherPlugin.Wrapper
         }
 
         /// <summary>
+        /// Создаёт диаметральный размер окружности.
+        /// </summary>
+        /// <param name="centerX">Координата центра по X.</param>
+        /// <param name="centerY">Координата центра по Y.</param>
+        /// <param name="radius">Радиус окружности.</param>
+        /// <param name="angle">Угол линии размера в радианах.</param>
+        /// <param name="leaderLength">Длина выноса размерной линии.</param>
+        /// <returns>Размерный объект диаметра.</returns>
+        public DiametricDimension CreateDiameterDimension(
+            double centerX,
+            double centerY,
+            double radius,
+            double angle,
+            double leaderLength)
+        {
+            if (_database == null)
+            {
+                throw new InvalidOperationException(
+                    "Подключитесь к активному чертежу.");
+            }
+
+            var direction = new Vector3d(Math.Cos(angle), Math.Sin(angle), 0);
+            var center = new Point3d(centerX, centerY, 0);
+            Point3d chordPoint = center + (direction * radius);
+            Point3d farChordPoint = center - (direction * radius);
+            return new DiametricDimension(
+                chordPoint,
+                farChordPoint,
+                leaderLength,
+                null!,
+                _database.Dimstyle);
+        }
+
+        /// <summary>
+        /// Создаёт линейный размер между двумя точками.
+        /// </summary>
+        /// <param name="firstPoint">Первая измеряемая точка.</param>
+        /// <param name="secondPoint">Вторая измеряемая точка.</param>
+        /// <param name="dimensionLinePoint">Положение размерной линии.</param>
+        /// <returns>Размерный объект расстояния.</returns>
+        public AlignedDimension CreateAlignedDimension(
+            Point3d firstPoint,
+            Point3d secondPoint,
+            Point3d dimensionLinePoint)
+        {
+            if (_database == null)
+            {
+                throw new InvalidOperationException(
+                    "Подключитесь к активному чертежу.");
+            }
+
+            return new AlignedDimension(
+                firstPoint,
+                secondPoint,
+                dimensionLinePoint,
+                null!,
+                _database.Dimstyle);
+        }
+
+        /// <summary>
         /// Смещает тело вдоль осей X и Z.
         /// </summary>
         /// <param name="solid">Тело, которое нужно переместить.</param>
