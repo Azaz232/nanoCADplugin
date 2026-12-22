@@ -135,7 +135,7 @@ namespace WasherPlugin.Wrapper
                 chordPoint,
                 farChordPoint,
                 leaderLength,
-                $"{symbol} = %%c<>",
+                $"{symbol} = <>",
                 _database.Dimstyle);
 
             if (!showFarSide)
