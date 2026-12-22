@@ -107,6 +107,7 @@ namespace WasherPlugin.Wrapper
         /// <param name="radius">Радиус окружности.</param>
         /// <param name="angle">Угол линии размера в радианах.</param>
         /// <param name="leaderLength">Длина выноса размерной линии.</param>
+        /// <param name="symbol">Обозначение диаметра на чертеже.</param>
         /// <param name="showFarSide">
         /// Показывать ли вторую половину размерной линии и её стрелку.
         /// </param>
@@ -117,6 +118,7 @@ namespace WasherPlugin.Wrapper
             double radius,
             double angle,
             double leaderLength,
+            string symbol,
             bool showFarSide = true)
         {
             if (_database == null)
@@ -133,8 +135,9 @@ namespace WasherPlugin.Wrapper
                 chordPoint,
                 farChordPoint,
                 leaderLength,
-                null!,
+                $"{symbol} = %%c<>",
                 _database.Dimstyle);
+
             if (!showFarSide)
             {
                 // Для измерения диаметра нужны обе точки окружности.
@@ -150,11 +153,15 @@ namespace WasherPlugin.Wrapper
         /// <param name="firstPoint">Первая измеряемая точка.</param>
         /// <param name="secondPoint">Вторая измеряемая точка.</param>
         /// <param name="dimensionLinePoint">Положение размерной линии.</param>
+        /// <param name="symbol">Обозначение расстояния на чертеже.</param>
+        /// <param name="suffix">Дополнение после измеренного значения.</param>
         /// <returns>Размерный объект расстояния.</returns>
         public AlignedDimension CreateAlignedDimension(
             Point3d firstPoint,
             Point3d secondPoint,
-            Point3d dimensionLinePoint)
+            Point3d dimensionLinePoint,
+            string symbol,
+            string suffix = "")
         {
             if (_database == null)
             {
@@ -166,7 +173,7 @@ namespace WasherPlugin.Wrapper
                 firstPoint,
                 secondPoint,
                 dimensionLinePoint,
-                null!,
+                $"{symbol} = <>{suffix}",
                 _database.Dimstyle);
         }
 
@@ -272,7 +279,15 @@ namespace WasherPlugin.Wrapper
                     Matrix3d placement = GetLayoutPlacement(layout);
                     foreach (Entity entity in entities)
                     {
-                        entity.SetDatabaseDefaults(_database);
+                        if (entity is Dimension dimension)
+                        {
+                            ConfigureLayoutDimension(dimension, _database);
+                        }
+                        else
+                        {
+                            entity.SetDatabaseDefaults(_database);
+                        }
+
                         entity.TransformBy(placement);
                         paperSpace.AppendEntity(entity);
                         transaction.AddNewlyCreatedDBObject(entity, true);
@@ -280,6 +295,48 @@ namespace WasherPlugin.Wrapper
 
                     transaction.Commit();
                 }
+            }
+        }
+
+        /// <summary>
+        /// Задаёт оформление размера в миллиметрах на листе масштаба 1:1.
+        /// </summary>
+        /// <param name="dimension">Размер вида сверху.</param>
+        /// <param name="database">База чертежа с активным листом.</param>
+        private static void ConfigureLayoutDimension(
+            Dimension dimension,
+            Database database)
+        {
+            // Размер создан в модели. После перехода на лист применяем
+            // его настройки, сохраняя подпись и направление стрелки.
+            string text = dimension.DimensionText;
+            bool hideFarSide = dimension.Dimsd2;
+            dimension.SetDatabaseDefaults(database);
+            dimension.DimensionStyle = database.Dimstyle;
+            dimension.DimensionText = text;
+            dimension.Dimsd2 = hideFarSide;
+
+            // Переопределения действуют только на размеры этого вида.
+            dimension.Dimscale = 1;
+            dimension.Dimlfac = 1;
+            dimension.Dimasz = 2.5;
+            dimension.Dimtxt = 2.5;
+            dimension.Dimgap = 0.625;
+            dimension.Dimexo = 0.625;
+            dimension.Dimexe = 1.25;
+            dimension.Dimdle = 0;
+
+            if (dimension is AlignedDimension)
+            {
+                // Если между кромками мало места, выносим стрелки наружу.
+                dimension.Dimtsz = 0;
+                dimension.Dimsah = false;
+                dimension.Dimblk = ObjectId.Null;
+                dimension.Dimsoxd = false;
+                dimension.Dimatfit = 1;
+                dimension.Dimtix = false;
+                dimension.Dimjust = 0;
+                dimension.Dimtad = 1;
             }
         }
 

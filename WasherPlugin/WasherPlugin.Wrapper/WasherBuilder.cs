@@ -1,6 +1,7 @@
 namespace WasherPlugin.Wrapper
 {
     using System;
+    using System.Collections.Generic;
     using Teigha.DatabaseServices;
     using Teigha.Geometry;
     using WasherPlugin.Model;
@@ -67,7 +68,7 @@ namespace WasherPlugin.Wrapper
         }
 
         /// <summary>
-        /// Создаёт лист с внешним контуром и смещённым отверстием.
+        /// Создаёт вид сверху с размерами шайбы, отверстия и фаски.
         /// </summary>
         /// <param name="parameters">Проверяемые параметры шайбы.</param>
         public void BuildTopView(WasherParameters parameters)
@@ -108,7 +109,8 @@ namespace WasherPlugin.Wrapper
                     0,
                     outerRadius,
                     outerDimensionAngle,
-                    10))
+                    10,
+                    parameters.GetSymbol(ParameterType.OuterDiameter)))
             using (var innerDiameterDimension =
                 _wrapper.CreateDiameterDimension(
                     eccentricity,
@@ -116,20 +118,49 @@ namespace WasherPlugin.Wrapper
                     innerRadius,
                     angle: 0,
                     leaderLength: innerLeaderLength,
+                    symbol: parameters.GetSymbol(ParameterType.InnerDiameter),
                     showFarSide: false))
             using (var eccentricityDimension =
                 _wrapper.CreateAlignedDimension(
                     new Point3d(0, 0, 0),
                     new Point3d(eccentricity, 0, 0),
-                    new Point3d(eccentricity / 2, -outerRadius - 12, 0)))
+                    new Point3d(eccentricity / 2, -outerRadius - 12, 0),
+                    parameters.GetSymbol(ParameterType.Eccentricity)))
             {
-                _wrapper.AddToNewLayout(
-                    "Вид сверху",
+                var entities = new List<Entity>
+                {
                     outerCircle,
                     holeCircle,
                     outerDiameterDimension,
                     innerDiameterDimension,
-                    eccentricityDimension);
+                    eccentricityDimension,
+                };
+
+                if (!parameters.ChamferEnabled)
+                {
+                    _wrapper.AddToNewLayout("Вид сверху", entities.ToArray());
+                    return;
+                }
+
+                double width = parameters.GetValue(ParameterType.ChamferWidth);
+                double holeLeft = eccentricity - innerRadius;
+
+                // Измеряем ширину фаски между левыми кромками двух окружностей.
+                using (var chamferCircle = _wrapper.CreateCircle(
+                    eccentricity,
+                    0,
+                    innerRadius + width))
+                using (var chamferDimension = _wrapper.CreateAlignedDimension(
+                    new Point3d(holeLeft - width, 0, 0),
+                    new Point3d(holeLeft, 0, 0),
+                    new Point3d(holeLeft - (width / 2), outerRadius + 12, 0),
+                    parameters.GetSymbol(ParameterType.ChamferWidth),
+                    suffix: "×45°"))
+                {
+                    entities.Add(chamferCircle);
+                    entities.Add(chamferDimension);
+                    _wrapper.AddToNewLayout("Вид сверху", entities.ToArray());
+                }
             }
         }
 

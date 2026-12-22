@@ -72,6 +72,16 @@ namespace WasherPlugin.Model
         }
 
         /// <summary>
+        /// Возвращает обозначение параметра для размера на чертеже.
+        /// </summary>
+        /// <param name="type">Тип параметра.</param>
+        /// <returns>Обозначение параметра.</returns>
+        public string GetSymbol(ParameterType type)
+        {
+            return _parameters[type].Symbol;
+        }
+
+        /// <summary>
         /// Сохраняет введённое значение для последующей проверки.
         /// </summary>
         /// <param name="type">Тип параметра.</param>
