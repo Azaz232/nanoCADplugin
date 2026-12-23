@@ -39,6 +39,49 @@ namespace WasherPlugin.Tests
             Assert.That(parameters.GetErrorMessages(), Is.Empty);
         }
 
+        [TestCase(TestName = "Обозначения параметров соответствуют чертежу")]
+        public void GetSymbol_ReturnsExpectedSymbols()
+        {
+            var parameters = new WasherParameters();
+
+            Assert.That(
+                parameters.GetSymbol(ParameterType.OuterDiameter),
+                Is.EqualTo("D"));
+            Assert.That(
+                parameters.GetSymbol(ParameterType.InnerDiameter),
+                Is.EqualTo("d"));
+            Assert.That(
+                parameters.GetSymbol(ParameterType.Thickness),
+                Is.EqualTo("H"));
+            Assert.That(
+                parameters.GetSymbol(ParameterType.Eccentricity),
+                Is.EqualTo("e"));
+            Assert.That(
+                parameters.GetSymbol(ParameterType.MinWall),
+                Is.EqualTo("S"));
+            Assert.That(
+                parameters.GetSymbol(ParameterType.ChamferWidth),
+                Is.EqualTo("c"));
+        }
+
+        [TestCase(TestName = "При пустом D нельзя вычислить границы d и e")]
+        public void MissingOuterDiameter_ReportsUnavailableRanges()
+        {
+            var parameters = new WasherParameters();
+            parameters.SetValue(ParameterType.OuterDiameter, double.NaN);
+
+            var errors = parameters.GetErrorMessages();
+            Assert.That(
+                errors[ParameterType.OuterDiameter],
+                Is.EqualTo("введите число."));
+            Assert.That(
+                errors[ParameterType.InnerDiameter],
+                Is.EqualTo("невозможно рассчитать допустимый диапазон."));
+            Assert.That(
+                errors[ParameterType.Eccentricity],
+                Is.EqualTo("невозможно рассчитать допустимый диапазон."));
+        }
+
         [TestCase(TestName = "Диапазоны d и e пересчитываются по формулам")]
         public void DependentRanges_RecalculateAfterChanges()
         {
