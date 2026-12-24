@@ -2,7 +2,7 @@ namespace StressTesting
 {
     using System;
     using System.Diagnostics;
-    using System.Globalization;
+    using System.IO;
     using System.IO.Pipes;
     using System.Text;
     using System.Threading.Tasks;
@@ -19,7 +19,7 @@ namespace StressTesting
     public sealed class StressCommand
     {
         /// <summary>
-        /// Подключает пустую модель к запущенному консольному проекту.
+        /// Создаёт отдельный документ для каждой шайбы.
         /// </summary>
         [CommandMethod("ECCWASHERSTRESS")]
         public void Start()
@@ -91,6 +91,48 @@ namespace StressTesting
         }
 
         /// <summary>
+        /// Открывает отдельный пустой документ из штатного шаблона nanoCAD.
+        /// </summary>
+        /// <param name="previous">Активный документ перед созданием.</param>
+        /// <returns>Новый активный чертёж.</returns>
+        private static Document CreateDrawing(Document previous)
+        {
+            var documents = Application.DocumentManager;
+            string bin = Path.GetDirectoryName(
+                typeof(Application).Assembly.Location)!;
+            string template = Path.GetFullPath(Path.Combine(
+                bin, "..", "UserDataCache", "Templates", "Default.dwt"));
+            if (!File.Exists(template))
+            {
+                throw new FileNotFoundException(
+                    $"Не найден шаблон nanoCAD — {template}.");
+            }
+
+            int before = documents.Count;
+            var drawing = documents.Add(template);
+            if (drawing == null || drawing == previous
+                || documents.Count != before + 1)
+            {
+                throw new InvalidOperationException(
+                    "Не удалось создать отдельный документ.");
+            }
+
+            if (documents.MdiActiveDocument != drawing)
+            {
+                documents.MdiActiveDocument = drawing;
+            }
+
+            if (documents.MdiActiveDocument != drawing || drawing.IsReadOnly
+                || !drawing.Database.TileMode || !IsEmpty(drawing.Database))
+            {
+                throw new InvalidOperationException(
+                    "Новый чертёж недоступен или его модель не пуста.");
+            }
+
+            return drawing;
+        }
+
+        /// <summary>
         /// Строит по одной шайбе между обработками сообщений nanoCAD.
         /// </summary>
         /// <param name="document">Исходный документ испытания.</param>
@@ -101,7 +143,7 @@ namespace StressTesting
         {
             var builder = new WasherBuilder();
             var parameters = CreateParameters();
-            var clock = new Stopwatch();
+            int expectedCount = Application.DocumentManager.Count;
             var request = new byte[1];
             Task<int> pending = pipe.ReadAsync(request, 0, 1);
             var timer = new Timer { Interval = 50 };
@@ -130,9 +172,15 @@ namespace StressTesting
                         return;
                     }
 
-                    if (request[0] != 1
-                        || Application.DocumentManager.MdiActiveDocument
-                            != document
+                    if (request[0] != 1)
+                    {
+                        Reply("Неизвестный запрос на построение.");
+                        return;
+                    }
+
+                    var documents = Application.DocumentManager;
+                    if (documents.Count != expectedCount
+                        || documents.MdiActiveDocument != document
                         || !document.Database.TileMode
                         || !string.IsNullOrEmpty(document.CommandInProgress))
                     {
@@ -141,21 +189,29 @@ namespace StressTesting
                         return;
                     }
 
-                    clock.Restart();
+                    var iteration = Stopwatch.StartNew();
+                    document = CreateDrawing(document);
+                    expectedCount++;
+                    var clock = Stopwatch.StartNew();
                     builder.Build(parameters);
                     clock.Stop();
-                    Reply(clock.Elapsed.TotalMilliseconds.ToString(
-                        CultureInfo.InvariantCulture));
+                    iteration.Stop();
+                    double ms = clock.Elapsed.TotalMilliseconds;
+                    double total = iteration.Elapsed.TotalMilliseconds;
+                    Reply(FormattableString.Invariant($"{ms};{total}"));
                     pending = pipe.ReadAsync(request, 0, 1);
                     timer.Start();
                 }
                 catch (System.Exception error)
                 {
-                    if (Application.DocumentManager.MdiActiveDocument
-                        == document)
+                    try
                     {
-                        document.Editor.WriteMessage(
-                            "\nТест остановлен. " + error.Message);
+                        Reply("Тест остановлен. " + error.Message);
+                    }
+                    catch (System.Exception failure) when (
+                        failure is IOException or InvalidOperationException)
+                    {
+                        // Консоль уже закрыла канал.
                     }
                 }
                 finally
