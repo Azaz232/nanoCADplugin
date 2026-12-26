@@ -20,6 +20,7 @@ namespace WasherPlugin.Model
             double minimum,
             double? fixedMaximum)
         {
+            //TODO: почему тут нет валидаций на зависимости и значение символа?
             Symbol = symbol;
             Value = value;
             Minimum = minimum;

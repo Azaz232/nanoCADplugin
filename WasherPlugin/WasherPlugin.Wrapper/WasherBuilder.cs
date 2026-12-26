@@ -92,6 +92,7 @@ namespace WasherPlugin.Wrapper
             double outerDimensionAngle = Math.PI / 4;
 
             // От правого края отверстия до наружного контура и ещё 8 мм.
+            //TODO: use consts
             double innerLeaderLength = parameters.WallThickness + 8;
 
             _wrapper.Connect();
@@ -124,6 +125,7 @@ namespace WasherPlugin.Wrapper
                 _wrapper.CreateAlignedDimension(
                     new Point3d(0, 0, 0),
                     new Point3d(eccentricity, 0, 0),
+                    //TODO: use consts
                     new Point3d(eccentricity / 2, -outerRadius - 12, 0),
                     parameters.GetSymbol(ParameterType.Eccentricity)))
             {
@@ -153,6 +155,7 @@ namespace WasherPlugin.Wrapper
                 using (var chamferDimension = _wrapper.CreateAlignedDimension(
                     new Point3d(holeLeft - width, 0, 0),
                     new Point3d(holeLeft, 0, 0),
+                    //TODO: use consts
                     new Point3d(holeLeft - (width / 2), outerRadius + 12, 0),
                     parameters.GetSymbol(ParameterType.ChamferWidth),
                     suffix: "×45°"))
